@@ -11,8 +11,19 @@ app.add_middleware(
 DB = os.getenv("DUMROO_DB", "rooms.db")
 roles = ["normalize", "latest", "total"]
 raw = [" b ,2,8", "A,1,4", "B,1,2", "a,3,6"]
-# Server-controlled reference for shipment-v1. Never accept executable artifacts.
-expected = [[["B", 2, 8], ["A", 1, 4], ["B", 1, 2], ["A", 3, 6]], {"A": 6, "B": 8}, 14]
+
+
+def reference(rows):
+    """Independent oracle for the fixed revision layout, with variable quantities."""
+    quantities = [int(row.split(",")[2]) for row in rows]
+    b2, a1, b1, a3 = quantities
+    return [
+        [["B", 2, b2], ["A", 1, a1], ["B", 1, b1], ["A", 3, a3]],
+        {"A": a3, "B": b2},
+        a3 + b2,
+    ]
+
+
 schema = """
 create table if not exists users(name text primary key,salt text,pw text);
 create table if not exists sessions(key text primary key,user text,until integer);
@@ -138,7 +149,22 @@ def api(op: str, p: dict, request: Request):
                 r["state"] = "expired"
                 query("update rooms set data=? where id=?", json.dumps(r), r["id"])
         if op == "create":
+            quantities = p.get("quantities", "")
+            rows = raw
+            if quantities:
+                parts = field("quantities").split(",")
+                check(
+                    len(parts) == 4
+                    and all(q.isascii() and q.isdigit() and len(q) <= 4 for q in parts),
+                    "Enter four synthetic quantities from 0 to 9999",
+                    422,
+                )
+                rows = [
+                    row.rsplit(",", 1)[0] + "," + str(int(q))
+                    for row, q in zip(raw, parts)
+                ]
             r = dict(
+                rows=rows,
                 id=secrets.token_hex(6),
                 name=field("name"),
                 owner=u,
@@ -150,6 +176,8 @@ def api(op: str, p: dict, request: Request):
                 results=[],
                 approved=[],
                 checks=[],
+                blind=p.get("mode") == "codex",
+                reviews=[],
             )
             save(r, "Created private shipment room")
             return {"id": r["id"]}
@@ -185,6 +213,7 @@ def api(op: str, p: dict, request: Request):
         check(r and u in r["members"])
         state = r["state"]
         team = r["team"]
+        rows = r.get("rows", raw)
         results = r["results"]
         owner = u == r["owner"]
         if op == "tick":
@@ -206,13 +235,25 @@ def api(op: str, p: dict, request: Request):
             if state != "running" or actor not in team:
                 return {"state": state}
             n = len(results)
+            blind = r.get("blind", False)
+            if "progress" in p:
+                phase = "delivery" if n < 3 else "review"
+                check(
+                    p["progress"] == phase
+                    and (team[n] == actor if n < 3 else actor not in r["checks"])
+                )
+                mark = actor + "/" + phase
+                if mark not in r.setdefault("started", []):
+                    r["started"].append(mark)
+                    save(r, "Started " + phase)
+                return {"state": state}
             if n < 3 and team[n] == actor:
-                data = raw if not n else results[-1]["value"]
+                data = rows if not n else results[-1]["value"]
                 if "value" not in p:
-                    return dict(job=roles[n], data=data, step=n)
+                    return dict(job=roles[n], data=data, step=n, blind=blind)
                 check(p.get("step") == n and set(p) == {"room", "step", "value"})
                 val = json.dumps(p["value"], sort_keys=True, ensure_ascii=True)
-                passed = val == json.dumps(expected[n], sort_keys=True)
+                passed = val == json.dumps(reference(rows)[n], sort_keys=True)
                 results.append(
                     dict(
                         agent=actor,
@@ -235,11 +276,31 @@ def api(op: str, p: dict, request: Request):
                 )
             elif n == 3 and actor not in r["checks"]:
                 k = (team.index(actor) - 1) % 3
-                if "accept" not in p:
+                if blind:
+                    if "recomputed" not in p:
+                        check(set(p) == {"room"}, "Recompute the output before voting")
+                        return dict(
+                            job="check",
+                            blind=True,
+                            role=roles[k],
+                            data=rows if not k else results[k - 1]["value"],
+                        )
+                    check(set(p) == {"room", "recomputed"})
+                    actual = digest(json.dumps(p["recomputed"], sort_keys=True))
+                    p = {"room": r["id"], "accept": actual == results[k]["hash"]}
+                    r["reviews"].append(
+                        dict(
+                            reviewer=actor,
+                            role=roles[k],
+                            hash=actual,
+                            accepted=p["accept"],
+                        )
+                    )
+                elif "accept" not in p:
                     return dict(
                         job="check",
                         role=roles[k],
-                        data=raw if not k else results[k - 1]["value"],
+                        data=rows if not k else results[k - 1]["value"],
                         value=results[k]["value"],
                     )
                 check(type(p["accept"]) == bool and set(p) == {"room", "accept"})

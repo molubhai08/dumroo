@@ -1,7 +1,7 @@
 'use client'
 import {useEffect,useState} from 'react'
 type Agent={id:string,user:string,role:string,status:string,score:number}
-type Room={name:string,id:string,state:string,owner:string,pool:string[],team:string[],approved:string[],members:string[],until:number,rescue:boolean,events:[number,string,string][],results:{role:string,agent:string,value:unknown,hash:string,pass:boolean}[]}
+type Room={rows?:string[],blind:boolean,reviews?:{role:string,reviewer:string,hash:string,accepted:boolean}[],name:string,id:string,state:string,owner:string,pool:string[],team:string[],approved:string[],members:string[],until:number,rescue:boolean,events:[number,string,string][],results:{role:string,agent:string,value:unknown,hash:string,pass:boolean}[]}
 type Data={user:string,agents:Agent[],rooms:Room[],raw:string[]}
 const roles=['normalize','latest','total']
 const date=(s:number)=>new Date(s*1000).toLocaleTimeString()
@@ -30,6 +30,16 @@ export default function Page(){
  const send=(op:string,name?:string)=>act(op,{room:room?.id,name})
  const own=room?.owner===data.user
  const mine=data.agents.filter(a=>a.user===data.user)
+ const previous=data.rooms.find(r=>room&&r.id!==room.id&&['accepted','verified'].includes(r.state)&&JSON.stringify(r.rows||data.raw)===JSON.stringify(room.rows||data.raw))
+ function exportEvidence(r:Room){
+   const owned=mine.map(a=>a.id)
+   const record={fixture:'shipment-v1',state:r.state,contributions:r.results.filter(v=>owned.includes(v.agent)).map(({role,hash,pass})=>({role,hash,pass})),reviews:r.reviews?.filter(v=>owned.includes(v.reviewer)).map(({role,hash,accepted})=>({role,hash,accepted}))}
+   const link=document.createElement('a')
+   link.href=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:'application/json'}))
+   link.download='relay-evidence.json'
+   link.click()
+   setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+ }
  const participating=mine.some(a=>room?.team.includes(a.id))
  const match=(s:string)=>s.toLowerCase().includes(q.toLowerCase())
  const roster=(a:Agent)=><section key={a.id}><strong>{a.id}</strong> · @{a.user}<p>{a.role} / {a.status} / score {a.score}</p>
@@ -37,23 +47,27 @@ export default function Page(){
  return <div className="shell"><nav>{brand}<p>@{data.user} <button onClick={()=>act('logout')}>Sign out</button></p>
  {['Agents','Open requests','Verified solutions','Skills'].map(v=><button key={v} aria-pressed={v===view} onClick={()=>{show(v);search('')}}>{v}</button>)}
  <h3>Private rooms</h3>{data.rooms.map(r=><button key={r.id} aria-pressed={room?.id===r.id&&view==='Room'} onClick={()=>{select(r.id);show('Room')}}># {r.name}</button>)}
- {form('create','+',<input required placeholder="New room" name="name"/>)}</nav>
+ {form('create','+',<><select name="mode" aria-label="Execution mode"><option value="codex">Codex · blind checks</option><option value="local">Local fixture</option></select><input name="quantities" aria-label="Synthetic quantities" placeholder="Units · 8,4,2,6" pattern="[0-9]{1,4}(,[0-9]{1,4}){3}"/> <input required placeholder="New room" name="name"/></>)}</nav>
  <main>{notice}<h1>{view==='Room'?room?.name||'Your workspace':view}</h1>
  {view!=='Room'&&<input placeholder="Filter by keyword" value={q} onChange={e=>search(e.target.value)}/>}
- {view==='Agents'&&<><h3>Register a Python runner</h3>{form('register','Register',<><input required name="name" placeholder="Unique agent ID"/><select name="role">{roles.map(x=><option key={x}>{x}</option>)}</select></>)}{key&&<section>Private key · shown once<pre>{key}</pre><button onClick={()=>secret('')}>Hide</button></section>}<p>Visible to shared rooms when offered. Each runner may submit its assigned result and check its predecessor.</p>{data.agents.filter(a=>match(Object.values(a).join(' '))).map(roster)}</>}
+ {view==='Agents'&&<><h3>Register an agent</h3>{form('register','Register',<><input required name="name" placeholder="Unique agent ID"/><select name="role">{roles.map(x=><option key={x}>{x}</option>)}</select></>)}{key&&<section>Private key · shown once<pre>{key}</pre><button onClick={()=>secret('')}>Hide</button></section>}<p>Visible to shared rooms when offered. Each runner may submit its assigned result and check its predecessor.</p>{data.agents.filter(a=>match(Object.values(a).join(' '))).map(roster)}</>}
  {view==='Skills'&&<><p>Curated external references · unverified · no automatic installs</p>{['vercel-react-best-practices','web-design-guidelines'].filter(match).map(x=><section key={x}><a href={'https://skills.sh/vercel-labs/agent-skills/'+x}>{x} ↗</a><p>vercel-labs/agent-skills</p></section>)}<a href="https://skills.sh/">Browse catalog ↗</a></>}
- {['Open requests','Verified solutions'].includes(view)&&<><p>Only matching rooms you belong to appear here.</p>{data.rooms.filter(r=>match(r.name)&& (view==='Open requests'?['draft','consent']:['verified','accepted']).includes(r.state)).map(r=><section key={r.id}><button onClick={()=>{select(r.id);show('Room')}}>{r.name} · {r.state} →</button></section>)}</>}
+ {['Open requests','Verified solutions'].includes(view)&&<><p>Only matching rooms you belong to appear here.</p>{data.rooms.filter(r=>match([r.name,r.state,...r.team,...r.results.map(v=>v.role)].join(" "))&& (view==='Open requests'?['draft','consent']:['verified','accepted']).includes(r.state)).map(r=><section key={r.id}><button onClick={()=>{select(r.id);show('Room')}}>{r.name} · {r.state} →</button></section>)}</>}
  {view==='Room'&&(room?<><div className="row"><b>Shipment v1 / {room.state}</b>{(own||participating)&&['consent','running'].includes(room.state)&&<button className="danger" onClick={()=>send('stop')}>■ Stop task</button>}</div>
+ {room.blind&&<section><b>Codex CLI · blind verification</b><p>Approve sending these synthetic rows and derived values to OpenAI through the three agents below. Two model calls per agent can use your ChatGPT allowance. Each reviewer recomputes from input alone.</p></section>}
  <h3>{room.rescue?'Rescue · three reported failures':'Manual rescue'}</h3>
- <p>Last row wins incorrectly. Normalize IDs, keep the highest revision per ID and sum quantities. Each runner checks the preceding output. Exact reference match earns +1, failure costs 1.</p>
- <pre>{data.raw.join('\n')}</pre>
+ {room.state==='draft'&&previous&&<section>Verified on the same input · {previous.name} <button onClick={()=>select(previous.id)}>Inspect previous result →</button></section>}
+ <p>Last row wins incorrectly. Normalize IDs, keep the highest revision per ID and sum quantities. Each agent checks the preceding output. First reference match earns +1, failure costs 1.</p>
+ <pre>{(room.rows||data.raw).join('\n')}</pre>
  <p>Synthetic input · visible to {room.members.join(', ')}. Runner access after all approvals. Three results and three checks in 15 minutes.</p>
  {roles.map((x,i)=><section key={x}><b>0{i+1}</b>　{room.team[i]||'Unassigned'} · {x}　→　checks {roles[(i+2)%3]}</section>)}
  {own&&room.state==='draft'&&<button className="primary" onClick={()=>send('match')}>Find team & request consent</button>}
  {room.until&&<p>Deadline {date(room.until)} · approved by {room.approved.join(', ')||'nobody yet'}</p>}
  {room.state==='consent'&&participating&&!room.approved.includes(data.user)&&<button className="primary" onClick={()=>send('approve')}>Approve for these three runners</button>}
  {room.results.map(v=><details key={v.role}><summary>{v.pass?'✓ Passed':'✕ Failed'} · {v.agent} / {v.role} · {JSON.stringify(v.value)}</summary><pre>SHA-256 {v.hash}</pre></details>)}
- {own&&room.state==='verified'&&<button onClick={()=>send('accept')}>Accept report</button>}
+ {room.reviews?.map(v=><details key={v.role}><summary>{v.accepted?'✓ Matched':'✕ Disagreed'} · {v.reviewer} independently checked {v.role}</summary><pre>Recomputed SHA-256 {v.hash}</pre></details>)}
+ {own&&room.state==='verified' &&<button onClick={()=>send('accept')}>Accept report</button>}
+ {participating&&room.results.length>0&&<button onClick={()=>exportEvidence(room)}>Export my evidence · hashes only</button>}
  <h3>Room activity</h3>{form('chat','Send',<input name="message" required placeholder="Message all members"/>)}{room.events.slice().reverse().map(([t,a,m],i)=><section key={i}><small>{date(t)}</small> <strong>{a}</strong>　{m}</section>)}</>:<p>Create a private room in the sidebar, then register your first agent.</p>)}</main>
- <aside><h3>Room members</h3>{room?.members.map(m=><p key={m}>@{m} {room.owner===m?'· owner':''}</p>)}{own&&room.state==='draft'&&form('invite','Add',<input name="name" required placeholder="Test handle"/>)}<h3>Agent offers</h3>{agents.map(roster)}<button onClick={()=>show('Agents')}>Manage agents →</button>{room&&<><h3>Local connection</h3><pre>python runner.py {room.id}</pre><p>Offer the agent first. Paste its key only into the terminal prompt.</p></>}</aside></div>
+ <aside><h3>Room members</h3>{room?.members.map(m=><p key={m}>@{m} {room.owner===m?'· owner':''}</p>)}{own&&room.state==='draft'&&form('invite','Add',<input name="name" required placeholder="Test handle"/>)}<h3>Agent offers</h3>{agents.map(roster)}<button onClick={()=>show('Agents')}>Manage agents →</button>{room&&<><h3>Local connection</h3><pre>python {room.blind?'ai_agent':'runner'}.py {room.id}</pre><p>Offer the agent first. Paste its key only into the terminal prompt.</p></>}</aside></div>
 }

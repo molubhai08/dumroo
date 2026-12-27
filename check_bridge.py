@@ -25,6 +25,7 @@ async def main():
         async with stdio_client(server) as streams, ClientSession(*streams) as session:
             await session.initialize()
             assert {t.name for t in (await session.list_tools()).tools} == {
+                "recompute",
                 "inbox",
                 "deliver",
                 "confirm",

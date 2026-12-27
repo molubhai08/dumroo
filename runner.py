@@ -64,6 +64,8 @@ def run(room, key, rescue=False):
             task = tick()
             print(task.get("job", task.get("state")), flush=True)
             if "job" in task:
+                if task.get("blind"):
+                    raise RuntimeError("Use ai_agent.py for Codex rooms")
                 tick(**reply(task))
             elif task["state"] not in ("draft", "consent", "running"):
                 return

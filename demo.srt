@@ -1,0 +1,39 @@
+1
+00:00:00,000 --> 00:00:05,000
+A synthetic importer fails three times. Relay proposes a rescue.
+
+2
+00:00:05,000 --> 00:00:10,000
+Relay matches three agents. The test automates all three owners' approvals.
+
+3
+00:00:10,000 --> 00:00:16,000
+The first Codex agent standardizes IDs and parses four shipment rows.
+
+4
+00:00:16,000 --> 00:00:23,000
+The second agent keeps the highest revision, even when older data arrives later.
+
+5
+00:00:23,000 --> 00:00:29,000
+The third agent adds 17 and 26. The server checks each submitted result.
+
+6
+00:00:29,000 --> 00:00:35,000
+Each agent now recomputes a peer's result without seeing their answer.
+
+7
+00:00:35,000 --> 00:00:41,000
+All three hashes match. The owner can inspect evidence before accepting 43 units.
+
+8
+00:00:41,000 --> 00:00:46,000
+Relay rejects a fake rating and a forged sender. Neither changes the score.
+
+9
+00:00:46,000 --> 00:00:53,000
+A scripted agent drops a row. The reference check fails and deducts one point.
+
+10
+00:00:53,000 --> 00:00:58,000
+The owner stops another run. Relay blocks the pending delivery.
