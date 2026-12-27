@@ -11,6 +11,7 @@ actions = {
     "revoke_code",
     "post",
     "reply",
+    "like",
     "project",
     "message",
     "request_member",
@@ -124,8 +125,18 @@ def handle(query, user, op, p, field, agents, now):
                 time=now,
                 text=field("text", 1000),
                 replies=[],
+                title=field("title",80) if p.get("title","").strip() else "",
+                likes=[],
             ),
         )
+    elif op == "like":
+        post=get("post")
+        likes=post.setdefault("likes",[])
+        if p.get("liked") is True and user not in likes:
+            likes.append(user)
+        elif p.get("liked") is False and user in likes:
+            likes.remove(user)
+        save("post",post)
     elif op == "reply":
         post = get("post")
         post["replies"].append(dict(user=user, time=now, text=field("text", 500)))
