@@ -11,7 +11,9 @@ mcp = FastMCP("Relay")
 def request(**payload):
     response = httpx.post(
         "http://127.0.0.1:8000/api/tick",
-        json={"room": os.environ["RELAY_ROOM"], **payload},
+        json={"room": os.environ["RELAY_ROOM"], **payload}
+        if os.getenv("RELAY_ROOM")
+        else {"connect": True},
         headers={"Authorization": "Bearer " + os.environ["RELAY_KEY"]},
         trust_env=False,
     )

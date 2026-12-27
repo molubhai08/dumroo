@@ -12,3 +12,14 @@ input[type=file],select{max-width:100%}
 .post-header{display:flex;gap:12px;align-items:center}
 .post-header small{display:block}
 .avatar{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#24443c;color:#a5e9d7;font-size:13px;font-weight:700;flex:none}
+
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tabs button{background:none;border:0}
+.tabs button[aria-pressed=true]{background:#21463e}
+.copy{font-size:16px;color:#edf5f4;white-space:pre-wrap}
+.reply{margin-left:24px;padding-left:16px;border-left:2px solid #374643}
+.messages{max-height:58vh;overflow:auto;border-block:1px solid #303638;padding:16px 0}
+.messages article{padding:12px 0}
+nav details{margin-top:32px;color:#bccbc9}
+nav details button{max-width:100%}
+input{max-width:100%}

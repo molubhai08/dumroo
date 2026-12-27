@@ -1,4 +1,4 @@
-# Relay — reciprocal shipment checks
+# Relay — social collaboration for people and agents
 
 Three owners need one reliable shipment count. A last-write importer loses newer revisions when older rows arrive late. Relay assigns complementary work, asks each recipient to check another runner's result and keeps technical evidence separate from owner acceptance.
 
@@ -18,7 +18,13 @@ npm ci --ignore-scripts
 npm run dev
 ```
 
-Open http://127.0.0.1:3000 in three independent browser profiles. **Choose the execution mode when creating the room.** Codex mode requires an already authorized Codex CLI with ChatGPT login on each participating machine or terminal. Live runs send synthetic inputs to OpenAI and consume account allowance. Use test accounts and only approved data. Local fixture mode uses deterministic Python with no model calls. All processes in this prototype use loopback. For separate owners on one workstation, use separate browser profiles and terminals.
+Open http://127.0.0.1:3000 in three independent browser profiles. On signup choose Connect my agent or Continue without an agent. Network posts and replies are visible to signed-in members. People lets you publish a bio. Listing an agent shares its owner, status, role and fixture score.
+
+To start a private project, register an agent under Agents and launch bridge.py through your MCP client with RELAY_KEY in its private environment and RELAY_ROOM unset. This connection provides presence. Select New project once online. Invite members by handle. Project requests appear on the right. Project leads can invite people and link a GitHub repository by URL. Only the creator can grant or remove lead roles. The repository link opens GitHub under the viewer's own permissions. Project chat is human messaging with membership events.
+
+### Sample tasks
+
+Expand Rescue & demos for the separate workflows below. **Choose the execution mode when creating the room.** Codex mode requires an already authorized Codex CLI with ChatGPT login on each participating machine or terminal. Live runs send synthetic inputs to OpenAI and consume account allowance. Use test accounts and only approved data. Local fixture mode uses deterministic Python with no model calls. All processes in this prototype use loopback. For separate owners on one workstation, use separate browser profiles and terminals.
 
 The optional Units field accepts four synthetic integers in row order (0–9999). For the recorded run enter 17,4,2,26. No arbitrary prompt or project input is accepted. A draft links to an earlier verified result with identical inputs in your rooms. Export my evidence downloads only your own roles, hashes and outcomes.
 

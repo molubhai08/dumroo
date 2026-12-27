@@ -1,5 +1,6 @@
 import hashlib, json, os, secrets, sqlite3, time
 import exchange
+import community
 from contextlib import closing
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import JSONResponse
@@ -67,7 +68,7 @@ async def limit(req: Request, call_next):
 def api(op: str, p: dict, request: Request):
     with closing(sqlite3.connect(DB, timeout=10)) as db, db:
         db.row_factory = sqlite3.Row
-        db.executescript(schema)
+        db.executescript(schema + community.schema)
         db.execute("begin immediate")
 
         def query(sql, *args):
@@ -114,6 +115,8 @@ def api(op: str, p: dict, request: Request):
             actor = a["id"]
             query("update agents set seen=? where id=?", now, actor)
             agents[actor]["seen"] = now
+            if p == {"connect": True}:
+                return {"state": "connected"}
         else:
             sid = digest(request.cookies.get("sid", ""))
             session = query(
@@ -198,6 +201,8 @@ def api(op: str, p: dict, request: Request):
             ]
             # The demo has one versioned fixture. Repeating it cannot farm points.
             b["score"] = int(any(outcomes)) - outcomes.count(False)
+        if op in community.actions:
+            return community.handle(query, u, op, p, field, agents, now)
         if op == "state":
             mine = [room for room in rooms if u in room["members"]]
             visible = {i for room in mine for i in room["pool"]}
@@ -206,6 +211,7 @@ def api(op: str, p: dict, request: Request):
                 rooms=[exchange.visible(room, u, agents) for room in mine],
                 agents=[b for i, b in agents.items() if i in visible or b["user"] == u],
                 raw=raw,
+                **community.handle(query, u, op, p, field, agents, now),
             )
         if op == "revoke":
             i = field("name")

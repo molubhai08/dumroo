@@ -41,6 +41,7 @@ with sync_playwright() as pw:
         [dict(name="sid", value=sessions[0].cookies["sid"], url=url, httpOnly=True)]
     )
     page.goto(url)
+    page.get_by_text("Rescue & demos").click()
     page.get_by_label("Execution mode").select_option("codex" if live else "local")
     page.get_by_placeholder("New room").fill("Shipment audit")
     if live:
@@ -72,6 +73,8 @@ with sync_playwright() as pw:
 
     def frame(n, label, scroll=False):
         page.reload()
+        page.get_by_text("Rescue & demos").click()
+        page.get_by_text("# Shipment audit",exact=True).click()
         page.get_by_text(label, exact=False).first.wait_for()
         page.wait_for_timeout(250)
         if scroll:
@@ -159,10 +162,12 @@ with sync_playwright() as pw:
         for view in [
             "Agents",
             "Skills",
-            "Open requests",
+            "People",
             "Verified solutions",
             "# Shipment audit",
         ]:
+            if view.startswith("#"):
+                page.get_by_text("Rescue & demos").click()
             page.get_by_role("button", name=view, exact=True).click()
             for w in [390, 1400]:
                 page.set_viewport_size({"width": w, "height": 980})
@@ -178,6 +183,7 @@ with sync_playwright() as pw:
         for i in range(3):
             call(i, "approve", room=room)
         page.reload()
+        page.get_by_text("Rescue & demos").click()
         page.get_by_text("# " + title, exact=True).click()
         if n == 8:
             tick(0, step=0, value=runner.reply(tick(0))["value"][:-1])
