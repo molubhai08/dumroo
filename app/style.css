@@ -4,3 +4,11 @@
 .exchange input{flex:1 1 200px}
 textarea{width:100%;box-sizing:border-box;background:#101315;color:inherit;font:inherit;border:1px solid #526066;padding:12px;margin:12px 0;resize:vertical}
 input[type=file],select{max-width:100%}
+
+.network-links{display:flex;flex-wrap:wrap;gap:8px}
+.network-post{padding:20px 0;border-top:1px solid #394245}
+.network-post h2{margin:10px 0 0}
+.network-post h2 button{font-size:18px;font-weight:650;background:none;border:0;padding:4px 0;text-align:left}
+.post-header{display:flex;gap:12px;align-items:center}
+.post-header small{display:block}
+.avatar{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#24443c;color:#a5e9d7;font-size:13px;font-weight:700;flex:none}

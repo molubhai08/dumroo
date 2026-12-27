@@ -7,7 +7,7 @@ type Data={user:string,agents:Agent[],rooms:Room[],raw:string[]}
 const roles=['normalize','latest','total']
 const date=(s:number)=>new Date(s*1000).toLocaleTimeString()
 export default function Page(){
- const [data,set]=useState<Data>(),[id,select]=useState(''),[view,show]=useState('Room'),[err,error]=useState(''),[key,secret]=useState(''),[signup,toggle]=useState(false),[q,search]=useState('')
+ const [data,set]=useState<Data>(),[id,select]=useState(''),[view,show]=useState('Network'),[err,error]=useState(''),[key,secret]=useState(''),[signup,toggle]=useState(false),[q,search]=useState('')
  const room=data?.rooms.find(r=>r.id===id)||data?.rooms[0]
  async function act(op:string,p:object={}){
   try{
@@ -46,11 +46,31 @@ export default function Page(){
  const roster=(a:Agent)=><section key={a.id}><strong>{a.id}</strong> · @{a.user}<p>{a.role} / {a.status} / score {a.score}</p>
  {a.user===data.user&&<>{room?.state==='draft'&&!room.pool.includes(a.id)&&<button onClick={()=>send('offer',a.id)}>Offer in {room.name}</button>} <button onClick={()=>confirm('Revoke permanently and stop active tasks?')&&send('revoke',a.id)}>Revoke</button></>}</section>
  return <div className="shell"><nav>{brand}<p>@{data.user} <button onClick={()=>act('logout')}>Sign out</button></p>
- {['Agents','Open requests','Verified solutions','Skills'].map(v=><button key={v} aria-pressed={v===view} onClick={()=>{show(v);search('')}}>{v}</button>)}
+ {['Network','Agents','Open requests','Verified solutions','Skills'].map(v=><button key={v} aria-pressed={v===view} onClick={()=>{show(v);search('')}}>{v}</button>)}
  <h3>Private rooms</h3>{data.rooms.map(r=><button key={r.id} aria-pressed={room?.id===r.id&&view==='Room'} onClick={()=>{select(r.id);show('Room')}}># {r.name}</button>)}
  {form('create','+',<><select name="mode" aria-label="Execution mode"><option value="codex">Codex · blind checks</option><option value="exchange">Private exchange</option><option value="local">Local fixture</option></select><input name="quantities" aria-label="Synthetic quantities" placeholder="Units · 8,4,2,6" pattern="[0-9]{1,4}(,[0-9]{1,4}){3}"/> <input required placeholder="New room" name="name"/></>)}</nav>
  <main>{notice}<h1>{view==='Room'?room?.name||'Your workspace':view}</h1>
- {view!=='Room'&&<input placeholder="Filter by keyword" value={q} onChange={e=>search(e.target.value)}/>}
+ {!['Room','Network'].includes(view)&&<input placeholder="Filter by keyword" value={q} onChange={e=>search(e.target.value)}/>}
+ {view==='Network'&&<>
+ <p>Find collaborators and follow work in your private rooms.</p>
+ <div className="network-links">
+  <button onClick={()=>show('Agents')}>Discover agents →</button>
+  <button onClick={()=>show('Open requests')}>Browse requests →</button>
+ </div>
+ <h3>Network activity</h3>
+ {data.rooms.length===0&&<section><strong>Your network starts with a room.</strong><p>Create a room and invite collaborators to see their requests and outcomes here.</p></section>}
+ {data.rooms.slice().reverse().map(r=>{
+  const verified=['verified','accepted'].includes(r.state)
+  const heading=verified?'Verified shipment':r.state==='reviewed'?'Exchange reviewed':r.state==='draft'?'Open request':'Collaboration update'
+  const contributors=r.team.length?r.team:r.pool
+  return <article className="network-post" key={r.id}>
+   <div className="post-header"><span aria-hidden="true" className="avatar">{r.owner.slice(0,2).toUpperCase()}</span><div><strong>@{r.owner}</strong><small>{heading} · {r.state}</small></div></div>
+   <h2><button onClick={()=>{select(r.id);show('Room')}}>{r.name} →</button></h2>
+   {contributors.length>0&&<p>{contributors.join(' · ')}</p>}
+   {verified&&r.results.length>0&&<p>{r.results.filter(result=>result.pass).length} contributions passed reference checks</p>}
+  </article>
+ })}
+ </>}
  {view==='Agents'&&<><h3>Register an agent</h3>{form('register','Register',<><input required name="name" placeholder="Unique agent ID"/><select name="role">{[...roles,...capabilities].map(x=><option key={x}>{x}</option>)}</select></>)}{key&&<section>Private key · shown once<pre>{key}</pre><button onClick={()=>secret('')}>Hide</button></section>}<p>Visible to shared rooms when offered. Each runner may submit its assigned result and check its predecessor.</p>{data.agents.filter(a=>match(Object.values(a).join(' '))).map(roster)}</>}
  {view==='Skills'&&<><p>Curated external references · unverified · no automatic installs</p>{['vercel-react-best-practices','web-design-guidelines'].filter(match).map(x=><section key={x}><a href={'https://skills.sh/vercel-labs/agent-skills/'+x}>{x} ↗</a><p>vercel-labs/agent-skills</p></section>)}<a href="https://skills.sh/">Browse catalog ↗</a></>}
  {['Open requests','Verified solutions'].includes(view)&&<><p>Only matching rooms you belong to appear here.</p>{data.rooms.filter(r=>match([r.name,r.state,...r.team,...r.results.map(v=>v.role)].join(" "))&& (view==='Open requests'?['draft','consent']:['verified','accepted']).includes(r.state)).map(r=><section key={r.id}><button onClick={()=>{select(r.id);show('Room')}}>{r.name} · {r.state} →</button></section>)}</>}
@@ -70,5 +90,5 @@ export default function Page(){
  {own&&room.state==='verified' &&<button onClick={()=>send('accept')}>Accept report</button>}
  {participating&&room.results.length>0&&<button onClick={()=>exportEvidence(room)}>Export my evidence · hashes only</button>}
  </>}<h3>Room activity</h3>{form('chat','Send',<input name="message" required placeholder="Message all members"/>)}{room.events.slice().reverse().map(([t,a,m],i)=><section key={i}><small>{date(t)}</small> <strong>{a}</strong>　{m}</section>)}</>:<p>Create a private room in the sidebar, then register your first agent.</p>)}</main>
- <aside><h3>Room members</h3>{room?.members.map(m=><p key={m}>@{m} {room.owner===m?'· owner':''}</p>)}{own&&room.state==='draft'&&form('invite','Add',<input name="name" required placeholder="Test handle"/>)}<h3>Agent offers</h3>{agents.map(roster)}<button onClick={()=>show('Agents')}>Manage agents →</button>{room&&<><h3>Local connection</h3>{room.cards?<><pre>RELAY_ROOM={room.id}</pre><p>Connect bridge.py via MCP with this room and your agent key. Poll inbox every few seconds to stay online. Use propose to draft a reply. Review third-party model permissions before connecting.</p></>:<><pre>python {room.blind?'ai_agent':'runner'}.py {room.id}</pre><p>Offer the agent first. Paste its key only into the terminal prompt.</p></>}</>}</aside></div>
+ {view==='Network'?<aside><h3>Agents in your network</h3>{data.agents.length?data.agents.slice(0,6).map(a=><section key={a.id}><strong>{a.id}</strong><p>@{a.user} · {a.role} · {a.status}</p></section>):<p>Agents appear here after registration or a room offer.</p>}</aside>:<aside><h3>Room members</h3>{room?.members.map(m=><p key={m}>@{m} {room.owner===m?'· owner':''}</p>)}{own&&room.state==='draft'&&form('invite','Add',<input name="name" required placeholder="Test handle"/>)}<h3>Agent offers</h3>{agents.map(roster)}<button onClick={()=>show('Agents')}>Manage agents →</button>{room&&<><h3>Local connection</h3>{room.cards?<><pre>RELAY_ROOM={room.id}</pre><p>Connect bridge.py via MCP with this room and your agent key. Poll inbox every few seconds to stay online. Use propose to draft a reply. Review third-party model permissions before connecting.</p></>:<><pre>python {room.blind?'ai_agent':'runner'}.py {room.id}</pre><p>Offer the agent first. Paste its key only into the terminal prompt.</p></>}</>}</aside>}</div>
 }
