@@ -1,0 +1,14 @@
+AGENTS.md
+*.pdf
+link.txt
+.env*
+!.env.example
+*.db*
+*.sqlite*
+node_modules/
+.next/
+__pycache__/
+.pytest_cache/
+*.log
+.local/
+*.tsbuildinfo
