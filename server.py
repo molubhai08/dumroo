@@ -223,6 +223,18 @@ def api(op: str, p: dict, request: Request):
         rows = r.get("rows", raw)
         results = r["results"]
         owner = u == r["owner"]
+        if op == "tick" and p.get("source") in ("codex-jsonl", "fixture-check"):
+            check(state == "draft" and owner and actor in r["pool"])
+            check(set(p) == {"room", "source", "exit_code", "failures"})
+            check(type(p["exit_code"]) is int and p["exit_code"] != 0)
+            check(type(p["failures"]) is int and 2 <= p["failures"] <= 10)
+            if not r.get("observation"):
+                r["observation"] = {
+                    k: p[k] for k in ("source", "exit_code", "failures")
+                }
+                r["rescue"] = True
+                query("update rooms set data=? where id=?", json.dumps(r), r["id"])
+            return {"state": state}
         if op == "tick" and p.get("heartbeat") is True:
             check(actor in r["pool"] and set(p) == {"room", "heartbeat"})
             r.setdefault("presence", {})[actor] = now

@@ -3,6 +3,7 @@
 import secrets, time, sys, json
 from concurrent.futures import ThreadPoolExecutor
 import ai_agent
+import watch
 from pathlib import Path
 import httpx
 from playwright.sync_api import sync_playwright
@@ -57,7 +58,16 @@ with sync_playwright() as pw:
                 call(0, "invite", room=room, name=users[i])
             call(i, "offer", room=room, name=names[i])
             tick(i)
-        if runner.detect(runner.probe()):
+        if live and not getattr(setup, "observed", False):
+            observation, setup.attempts = watch.regression(
+                call(0, "state")["rooms"][0]["rows"]
+            )
+            print(observation, flush=True)
+            setup.observed = True
+            tick(0, **observation)
+            for i in range(3):
+                tick(i)
+        elif not live and runner.detect(runner.probe()):
             tick(0, failures=3)
 
     def frame(n, label, scroll=False):
@@ -114,6 +124,8 @@ with sync_playwright() as pw:
                 )
                 report = {
                     "runtime": "codex exec",
+                    "rescue": final["observation"],
+                    "attempts": setup.attempts,
                     "rows": final["rows"],
                     "agents": dict(zip(names, logs)),
                     "results": final["results"],

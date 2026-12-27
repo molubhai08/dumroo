@@ -1,0 +1,202 @@
+{
+  "rows": [
+    " b ,2,17",
+    "A,1,4",
+    "B,1,2",
+    "a,3,26"
+  ],
+  "attempts": [
+    {
+      "value": {
+        "B": 2,
+        "A": 26
+      },
+      "passed": false,
+      "usage": {
+        "input_tokens": 12503,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 13,
+        "reasoning_output_tokens": 0
+      }
+    },
+    {
+      "value": {
+        "B": 2,
+        "A": 26
+      },
+      "passed": false,
+      "usage": {
+        "input_tokens": 12501,
+        "cached_input_tokens": 9600,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 13,
+        "reasoning_output_tokens": 0
+      }
+    },
+    {
+      "value": {
+        "B": 2,
+        "A": 26
+      },
+      "passed": false,
+      "usage": {
+        "input_tokens": 12501,
+        "cached_input_tokens": 9600,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 13,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  "signal": {
+    "source": "fixture-check",
+    "failures": 3,
+    "exit_code": 1
+  },
+  "team": [
+    "agent0ffe68504",
+    "agent1ffe68504",
+    "agent2ffe68504"
+  ],
+  "checks": [
+    {
+      "provider": "agent1ffe68504",
+      "requester": "agent0ffe68504",
+      "value": [
+        [
+          "B",
+          2,
+          17
+        ],
+        [
+          "A",
+          1,
+          4
+        ],
+        [
+          "B",
+          1,
+          2
+        ],
+        [
+          "A",
+          3,
+          26
+        ]
+      ],
+      "recomputed": [
+        [
+          "B",
+          2,
+          17
+        ],
+        [
+          "A",
+          1,
+          4
+        ],
+        [
+          "B",
+          1,
+          2
+        ],
+        [
+          "A",
+          3,
+          26
+        ]
+      ],
+      "delivery": {
+        "role": "normalize",
+        "phase": "normalize",
+        "seconds": 4.98,
+        "usage": {
+          "input_tokens": 12488,
+          "cached_input_tokens": 9600,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 33,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "review": {
+        "role": "normalize",
+        "phase": "check",
+        "seconds": 4.67,
+        "usage": {
+          "input_tokens": 12492,
+          "cached_input_tokens": 9600,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 33,
+          "reasoning_output_tokens": 0
+        }
+      }
+    },
+    {
+      "provider": "agent2ffe68504",
+      "requester": "agent1ffe68504",
+      "value": {
+        "B": 17,
+        "A": 26
+      },
+      "recomputed": {
+        "A": 26,
+        "B": 17
+      },
+      "delivery": {
+        "role": "latest",
+        "phase": "latest",
+        "seconds": 4.44,
+        "usage": {
+          "input_tokens": 12496,
+          "cached_input_tokens": 9600,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 13,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "review": {
+        "role": "latest",
+        "phase": "check",
+        "seconds": 5.64,
+        "usage": {
+          "input_tokens": 12500,
+          "cached_input_tokens": 9600,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 13,
+          "reasoning_output_tokens": 0
+        }
+      }
+    },
+    {
+      "provider": "agent0ffe68504",
+      "requester": "agent2ffe68504",
+      "value": 43,
+      "recomputed": 43,
+      "delivery": {
+        "role": "total",
+        "phase": "total",
+        "seconds": 3.91,
+        "usage": {
+          "input_tokens": 12454,
+          "cached_input_tokens": 9600,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 5,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "review": {
+        "role": "total",
+        "phase": "check",
+        "seconds": 5.62,
+        "usage": {
+          "input_tokens": 12456,
+          "cached_input_tokens": 9600,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 5,
+          "reasoning_output_tokens": 0
+        }
+      }
+    }
+  ]
+}

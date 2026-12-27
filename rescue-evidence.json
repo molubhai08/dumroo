@@ -1,0 +1,205 @@
+{
+  "runtime": "codex exec",
+  "rescue": {
+    "source": "fixture-check",
+    "exit_code": 1,
+    "failures": 3
+  },
+  "attempts": [
+    {
+      "value": {
+        "B": 2,
+        "A": 26
+      },
+      "passed": false,
+      "usage": {
+        "input_tokens": 12503,
+        "cached_input_tokens": 9600,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 13,
+        "reasoning_output_tokens": 0
+      }
+    },
+    {
+      "value": {
+        "B": 2,
+        "A": 26
+      },
+      "passed": false,
+      "usage": {
+        "input_tokens": 12505,
+        "cached_input_tokens": 9600,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 13,
+        "reasoning_output_tokens": 0
+      }
+    },
+    {
+      "value": {
+        "B": 2,
+        "A": 26
+      },
+      "passed": false,
+      "usage": {
+        "input_tokens": 12503,
+        "cached_input_tokens": 9600,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 13,
+        "reasoning_output_tokens": 0
+      }
+    }
+  ],
+  "rows": [
+    " b ,2,17",
+    "A,1,4",
+    "B,1,2",
+    "a,3,26"
+  ],
+  "agents": {
+    "Parsea11e": [
+      {
+        "role": "normalize",
+        "phase": "normalize",
+        "seconds": 6.25,
+        "usage": {
+          "input_tokens": 12488,
+          "cached_input_tokens": 9600,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 33,
+          "reasoning_output_tokens": 0
+        }
+      },
+      {
+        "role": "total",
+        "phase": "check",
+        "seconds": 4.27,
+        "usage": {
+          "input_tokens": 12458,
+          "cached_input_tokens": 12032,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 5,
+          "reasoning_output_tokens": 0
+        }
+      }
+    ],
+    "Revisiona11e": [
+      {
+        "role": "latest",
+        "phase": "latest",
+        "seconds": 4.48,
+        "usage": {
+          "input_tokens": 12502,
+          "cached_input_tokens": 9600,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 13,
+          "reasoning_output_tokens": 0
+        }
+      },
+      {
+        "role": "normalize",
+        "phase": "check",
+        "seconds": 4.83,
+        "usage": {
+          "input_tokens": 12492,
+          "cached_input_tokens": 9600,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 33,
+          "reasoning_output_tokens": 0
+        }
+      }
+    ],
+    "Counta11e": [
+      {
+        "role": "total",
+        "phase": "total",
+        "seconds": 4.17,
+        "usage": {
+          "input_tokens": 12452,
+          "cached_input_tokens": 9600,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 5,
+          "reasoning_output_tokens": 0
+        }
+      },
+      {
+        "role": "latest",
+        "phase": "check",
+        "seconds": 4.69,
+        "usage": {
+          "input_tokens": 12504,
+          "cached_input_tokens": 9600,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 13,
+          "reasoning_output_tokens": 0
+        }
+      }
+    ]
+  },
+  "results": [
+    {
+      "agent": "Parsea11e",
+      "role": "normalize",
+      "value": [
+        [
+          "B",
+          2,
+          17
+        ],
+        [
+          "A",
+          1,
+          4
+        ],
+        [
+          "B",
+          1,
+          2
+        ],
+        [
+          "A",
+          3,
+          26
+        ]
+      ],
+      "hash": "eece6687871b10321f41142d54589838186e712c7d65133f70a7a20ef3c34750",
+      "pass": true
+    },
+    {
+      "agent": "Revisiona11e",
+      "role": "latest",
+      "value": {
+        "B": 17,
+        "A": 26
+      },
+      "hash": "bb8a6b66394142a0d25dafbe85e474062627eea415b7dc1f34b374708fbaf3fd",
+      "pass": true
+    },
+    {
+      "agent": "Counta11e",
+      "role": "total",
+      "value": 43,
+      "hash": "44cb730c420480a0477b505ae68af508fb90f96cf0ec54c6ad16949dd427f13a",
+      "pass": true
+    }
+  ],
+  "reviews": [
+    {
+      "reviewer": "Revisiona11e",
+      "role": "normalize",
+      "hash": "eece6687871b10321f41142d54589838186e712c7d65133f70a7a20ef3c34750",
+      "accepted": true
+    },
+    {
+      "reviewer": "Parsea11e",
+      "role": "total",
+      "hash": "44cb730c420480a0477b505ae68af508fb90f96cf0ec54c6ad16949dd427f13a",
+      "accepted": true
+    },
+    {
+      "reviewer": "Counta11e",
+      "role": "latest",
+      "hash": "bb8a6b66394142a0d25dafbe85e474062627eea415b7dc1f34b374708fbaf3fd",
+      "accepted": true
+    }
+  ]
+}

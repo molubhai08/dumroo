@@ -11,6 +11,17 @@ def verify(report):
     if len(results) != 3 or len(set(agents)) != 3 or len(report["reviews"]) != 3:
         raise ValueError("Expected three contributors and reviews")
     expected = reference(report["rows"])
+    if "rescue" in report:
+        attempts = report["attempts"]
+        if len(attempts) != 3 or report["rescue"]["failures"] != len(attempts):
+            raise ValueError("Missing rescue attempt")
+        if any(
+            a["passed"]
+            or a["value"] == expected[1]
+            or a["value"] != attempts[0]["value"]
+            for a in attempts
+        ):
+            raise ValueError("No repeated mismatch")
     for i, role in enumerate(roles):
         result = results[i]
         reviewer = agents[(i + 1) % 3]

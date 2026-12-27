@@ -58,6 +58,9 @@ def visible(room, user, agents):
         return room
     team = room["team"]
     view = {**room, "capsules": {}, "proposals": {}}
+    if room["owner"] != user:
+        view.pop("observation", None)
+        view.pop("rescue", None)
     for index, i in enumerate(team):
         provider = team[(index + 1) % len(team)]
         mine = agents[i]["user"] == user

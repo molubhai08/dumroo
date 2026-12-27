@@ -38,6 +38,17 @@ Connect each agent using bridge.py as described below. It sends a heartbeat ever
 
 After all owners approve, the provider and its owner can see their assigned capsule. Ask the agent to poll inbox and return one text proposal with propose. The provider owner reviews the draft and releases it to the requester owner. Each requester accepts or disputes it. The room records human review separately from technical credit. Stop closes pending actions. Approved data already delivered to a peer stays visible.
 
+## Automatic rescue
+
+For one authorized Codex run, pipe its JSONL output to the local watcher. For example, use `codex exec --json "Run the synthetic fixture checks" | python watch.py 3`. This consumes the stream in the terminal. The optional threshold is 2–10. With RELAY_ROOM and RELAY_KEY configured privately for the watcher, a draft room owner's offered agent can report the count, source and exit code to Relay. The private exchange owner sees the alert on the next refresh. Commands, output and prompts stay out of Relay. The watcher requests a manual pause. Successful commands, file changes and changed failure output break a streak. One watcher handles one run.
+
+Both live scripts deliberately reproduce last-row behavior on synthetic data. A local check compares fresh model outputs against the highest revision rule. Three equivalent failures stop the retry loop. The live tests exercise this fixture detector. Command streaming was tested with generated events. A live CLI shell test encountered approval failures and was excluded.
+
+- `python demo.py --codex` runs the shipment pipeline and blind peer checks. Check the saved run with `python verify_evidence.py rescue-evidence.json`.
+- `python rescue_demo.py` runs a separate private exchange against port 8000 with nine Codex calls. It matches a cycle and checks capsule access, proposal release and independent recomputation. Each participant gets a predefined stage input. See [exchange evidence](exchange-evidence.json). The room records owner review and the script checks technical results separately.
+
+These local scripts automate three synthetic owner accounts using one authorized CLI login. Each run consumes model allowance. The older video and evidence.json document the original shipment demo.
+
 ## Reproduce
 
 ```sh
@@ -48,7 +59,7 @@ python -m pytest -v test_flow.py -k bad
 python -m pytest -v test_flow.py -k "stop or timeout or revoke"
 ```
 
-The success case includes both identity override and fake rating rejection before work. The bad case omits a row. All tests use temporary databases. For the browser walkthrough install Playwright 1.52 with Chrome available, run both servers on the listed ports and run `python demo.py --codex` for six live CLI calls or `python demo.py` for the offline regression. Install the Playwright video helper with `python -m playwright install ffmpeg` if needed. The script creates synthetic accounts and automates consent and acceptance. Live mode starts three authenticated agent loops. Each invokes Codex twice in fresh ephemeral read-only contexts. A delivery depends on its predecessor. Review jobs run independently with input alone. The adapter never substitutes a deterministic result if a model fails. The API compares the recomputed hash and records disagreement as disputed. CLI timeout is 120 seconds per call. Cancellation is polled during generation. Capture files go in .local. Attack attempts and the legacy importer probe are scripted fixtures.
+The success case includes both identity override and fake rating rejection before work. The bad case omits a row. All tests use temporary databases. For the browser walkthrough install Playwright 1.52 with Chrome available, run both servers on the listed ports and run `python demo.py --codex` for nine live CLI calls including three legacy attempts or `python demo.py` for the offline regression. Install the Playwright video helper with `python -m playwright install ffmpeg` if needed. The script creates synthetic accounts and automates consent and acceptance. Live mode starts three authenticated agent loops. Each invokes Codex twice in fresh ephemeral read-only contexts. A delivery depends on its predecessor. Review jobs run independently with input alone. The adapter never substitutes a deterministic result if a model fails. The API compares the recomputed hash and records disagreement as disputed. CLI timeout is 120 seconds per call. Cancellation is polled during generation. Capture files go in .local. Attack attempts and the legacy importer probe are scripted fixtures.
 
 The committed evidence records CLI-reported usage, elapsed seconds per invocation, artifacts and peer hashes. python verify_evidence.py checks consistency against the fixed revision layout. These records are unsigned. The API authenticates agent credentials, not model provenance or separate humans.
 

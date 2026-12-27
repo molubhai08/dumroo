@@ -3,6 +3,7 @@ import {useState} from 'react'
 export const capabilities=['debug','testing','research','accessibility','integration']
 type Card={offer:string,need:string,version:string,goal:string,kind:string}
 export type ExchangeData={
+ observation?:{failures:number,exit_code:number}
  cards?:Record<string,Card>
  capsules:Record<string,string>
  proposals:Record<string,string>
@@ -84,6 +85,9 @@ export default function Exchange({room,agents,user,owner,submit}:Props){
  {team.map((id,i)=><section key={id}>{identity(id)} requests {cards[id].need} from {identity(team[(i+1)%team.length])}<p>{cards[id].goal} · {cards[id].version} · {room.decisions[id]||'Awaiting review'}</p></section>)}
  {(state==='draft'||(state==='consent'&&mine&&!room.capsules[mine]))&&<>
  <h3>Private rescue draft</h3>
+ {room.observation&&<section role="status"><b>Live Codex alert · {room.observation.failures} equivalent failures</b>
+ <p>Exit code {room.observation.exit_code}. Check the local run and pause retries before sharing.</p>
+ <button onClick={()=>{setText('Repeated command failure. Exit code '+room.observation?.exit_code+'. '+text);setPreview('')}}>Include symptom in draft</button></section>}
  <p>Optional Codex JSONL scan runs in this browser. Pause the local run yourself if a loop is detected.</p>
  <label>Consecutive failures <select value={threshold} onChange={e=>setThreshold(Number(e.target.value))}>{[2,3,4,5].map(n=><option key={n}>{n}</option>)}</select></label>
  <input aria-label="Codex JSONL" type="file" accept=".jsonl,.json" onChange={async e=>{

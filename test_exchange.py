@@ -39,6 +39,10 @@ def test_exchange(tmp_path, monkeypatch, size, shared):
             goal="Pass fixture",
             kind="shared" if shared else "cycle",
         )
+    for _ in range(2):
+        call(0, "tick", source="codex-jsonl", failures=3, exit_code=1)
+    assert view(0)["observation"]["failures"] == 3
+    assert "observation" not in view(1)
     call(0, "match", 409, size=str(size))
     for i in range(size):
         call(i, "tick", heartbeat=True)
