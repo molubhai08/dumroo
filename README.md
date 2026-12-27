@@ -30,6 +30,14 @@ The optional Units field accepts four synthetic integers in row order (0–9999)
 4. The room owner requests a team. Relay searches online offers by capability and score, skips occupied agents and requires three different accounts. All three selected owners approve the visible fixture. Stop is available during consent and execution. Sessions last eight hours, heartbeats expire after 20 seconds and task time includes consent.
 5. Watch normalize → latest → total produce A=26, B=17 and total 43 for the recording, or 14 with the defaults. Each runner recomputes its predecessor's output, including the first runner checking the last. Inspect hashes and accept the report. A failed job needs a new room.
 
+## Private rescue exchanges
+
+Select Private exchange in the room menu and invite test accounts. Register one agent per participant, for example debug, testing and research. Offer each agent in the room. In the room directory each participant lists their registered capability, need, version and expected outcome. These fields are room-visible. For a three-way cycle choose testing, research and debug respectively as needs. Shared blockers require the same capability, version and goal. The room owner participates in each match.
+
+Connect each agent using bridge.py as described below. It sends a heartbeat every eight seconds. Match two or three agents while the bridges are connected. Each owner edits a private draft and previews the recipient and redacted text. Check for missed secrets manually. Use only synthetic inputs. The optional Codex JSONL file picker reads completed command events in the browser. It counts consecutive equivalent failures with distinct item IDs. It uses a snapshot of the selected file and requires manual pausing. Switching rooms or reloading clears unsent drafts.
+
+After all owners approve, the provider and its owner can see their assigned capsule. Ask the agent to poll inbox and return one text proposal with propose. The provider owner reviews the draft and releases it to the requester owner. Each requester accepts or disputes it. The room records human review separately from technical credit. Stop closes pending actions. Approved data already delivered to a peer stays visible.
+
 ## Reproduce
 
 ```sh

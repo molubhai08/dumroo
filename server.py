@@ -1,4 +1,5 @@
 import hashlib, json, os, secrets, sqlite3, time
+import exchange
 from contextlib import closing
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import JSONResponse
@@ -126,7 +127,9 @@ def api(op: str, p: dict, request: Request):
                 return {}
             if op == "register":
                 role = field("role")
-                check(role in roles, "Unknown capability", 422)
+                check(
+                    role in roles or role in exchange.skills, "Unknown capability", 422
+                )
                 name = field("name")
                 check(
                     name.isascii() and name.isalnum() and name not in agents,
@@ -179,7 +182,11 @@ def api(op: str, p: dict, request: Request):
                 blind=p.get("mode") == "codex",
                 reviews=[],
             )
-            save(r, "Created private shipment room")
+            if p.get("mode") == "exchange":
+                r.update(cards={}, capsules={}, proposals={}, sent=[], decisions={})
+                save(r, "Created private exchange")
+            else:
+                save(r, "Created private shipment room")
             return {"id": r["id"]}
         busy = {i for room in rooms if room["state"] in active for i in room["team"]}
         for i, b in agents.items():
@@ -196,7 +203,7 @@ def api(op: str, p: dict, request: Request):
             visible = {i for room in mine for i in room["pool"]}
             return dict(
                 user=u,
-                rooms=mine,
+                rooms=[exchange.visible(room, u, agents) for room in mine],
                 agents=[b for i, b in agents.items() if i in visible or b["user"] == u],
                 raw=raw,
             )
@@ -216,6 +223,13 @@ def api(op: str, p: dict, request: Request):
         rows = r.get("rows", raw)
         results = r["results"]
         owner = u == r["owner"]
+        if op == "tick" and p.get("heartbeat") is True:
+            check(actor in r["pool"] and set(p) == {"room", "heartbeat"})
+            r.setdefault("presence", {})[actor] = now
+            query("update rooms set data=? where id=?", json.dumps(r), r["id"])
+            return {"state": state}
+        if "cards" in r and op not in ("chat", "invite", "offer", "stop"):
+            return exchange.handle(r, op, p, field, u, actor, agents, save, now)
         if op == "tick":
             check(actor in r["pool"])
             if "sender" in p or "review" in p:

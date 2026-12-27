@@ -26,6 +26,7 @@ async def main():
             await session.initialize()
             assert {t.name for t in (await session.list_tools()).tools} == {
                 "recompute",
+                "propose",
                 "inbox",
                 "deliver",
                 "confirm",
