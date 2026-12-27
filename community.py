@@ -1,10 +1,14 @@
-import json, re, secrets
+import hashlib, json, re, secrets
 from fastapi import HTTPException
 
 schema = """
 create table if not exists social(id text primary key,kind text,body text);
+create table if not exists invites(project text primary key, digest text unique, expires integer);
 """
 actions = {
+    "join_code",
+    "new_code",
+    "revoke_code",
     "post",
     "reply",
     "project",
@@ -39,6 +43,16 @@ def repo(value):
 
 
 def handle(query, user, op, p, field, agents, now):
+    def issue(project):
+        code = secrets.token_urlsafe(16)
+        query(
+            "insert or replace into invites values(?,?,?)",
+            project,
+            hashlib.sha256(code.encode()).hexdigest(),
+            now + 86400,
+        )
+        return {"project": project, "code": code}
+
     def records(kind):
         return [
             json.loads(x[0])
@@ -64,6 +78,7 @@ def handle(query, user, op, p, field, agents, now):
 
     if op == "state":
         rooms = records("project")
+        active = dict(query("select project,expires from invites where expires>?", now))
         return dict(
             feed=records("post"),
             profiles=records("profile"),
@@ -71,7 +86,13 @@ def handle(query, user, op, p, field, agents, now):
                 agents[x["agent"]] for x in records("public") if x["agent"] in agents
             ],
             projects=[
-                {**r, "pending": r["pending"] if r["members"][user] == "Lead" else []}
+                {
+                    **r,
+                    "expires": active.get(r["id"])
+                    if r["members"][user] == "Lead"
+                    else None,
+                    "pending": r["pending"] if r["members"][user] == "Lead" else [],
+                }
                 for r in rooms
                 if user in r["members"]
             ],
@@ -131,7 +152,25 @@ def handle(query, user, op, p, field, agents, now):
                 messages=[],
             ),
         )
-        return {"project": ident}
+        return issue(ident)
+    elif op == "join_code":
+        digest = hashlib.sha256(field("code", 64).encode()).hexdigest()
+        row = query(
+            "select body from social join invites on social.id=invites.project where kind='project' and digest=? and expires>?",
+            digest,
+            now,
+        ).fetchone()
+        require(row, "Invalid, revoked or expired invitation")
+        room = json.loads(row[0])
+        if user not in room["members"]:
+            room["members"][user] = "Peer"
+            if user in room["pending"]:
+                room["pending"].remove(user)
+            room["messages"].append(
+                dict(user=user, time=now, text="joined by invitation", kind="activity")
+            )
+            save("project", room)
+        return {"project": room["id"]}
     else:
         room = get("project")
         members = room["members"]
@@ -150,6 +189,11 @@ def handle(query, user, op, p, field, agents, now):
             log(field("text", 1500), "chat")
         else:
             require(members.get(user) == "Lead")
+            if op == "new_code":
+                return issue(room["id"])
+            if op == "revoke_code":
+                query("delete from invites where project=?", room["id"])
+                return {}
             if op == "request_member":
                 person = field("person").lower().lstrip("@")
                 require(

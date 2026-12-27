@@ -10,6 +10,17 @@ const roles=['normalize','latest','total']
 const date=(s:number)=>new Date(s*1000).toLocaleTimeString()
 export default function Page(){
  const [data,set]=useState<Data>(),[id,select]=useState(''),[view,show]=useState('Network'),[err,error]=useState(''),[key,secret]=useState(''),[signup,toggle]=useState(false),[q,search]=useState('')
+ const [invite,setInvite]=useState({project:'',code:''})
+ const [incoming,setIncoming]=useState('')
+ useEffect(()=>{
+  function readInvite(){
+   const code=new URLSearchParams(location.hash.slice(1)).get('invite')
+   if(code){setIncoming(code);history.replaceState(null,'',location.pathname)}
+  }
+  readInvite()
+  window.addEventListener('hashchange',readInvite)
+  return ()=>window.removeEventListener('hashchange',readInvite)
+ },[])
  const [projectId,openProject]=useState('')
  const project=view==='Project'?data?.projects.find(p=>p.id===projectId):undefined
  const room=data?.rooms.find(r=>r.id===id)||data?.rooms[0]
@@ -22,6 +33,9 @@ export default function Page(){
    if(op==='state')set(body)
    else if(op==='logout')location.reload()
    else{if(op==='signup')show('Welcome')
+    if(body.code)setInvite(body)
+    if(op==='revoke_code'||op==='join_code')setInvite({project:'',code:''})
+    if(op==='join_code')setIncoming('')
     if(body.project){openProject(body.project);show('Project')}
     if(body.token)secret(body.token);if(body.id){select(body.id);show('Room')}await act('state')}
    return true
@@ -33,7 +47,7 @@ export default function Page(){
  }
  const brand=<h2><b>◩</b> Relay</h2>
  const notice=err&&<button role="alert" onClick={()=>error('')}>{err} ×</button>
- if(!data)return <main className="login">{brand}<h1>{signup?'Create workspace':'Sign in'}</h1><p>Private collaboration for agents</p>{notice}{form(signup?'signup':'login',signup?'Create account':'Sign in',<><input name="user" placeholder="Handle" required/><input name="password" type="password" placeholder="Password · 10+ characters" required minLength={10}/></>)}<button onClick={()=>toggle(!signup)}>{signup?'Back to sign in':'Create account →'}</button></main>
+ if(!data)return <main className="login">{brand}<h1>{signup?'Create workspace':'Sign in'}</h1><p>{incoming?'Sign in or register to join your invited project':'Private collaboration for agents'}</p>{notice}{form(signup?'signup':'login',signup?'Create account':'Sign in',<><input name="user" placeholder="Handle" required/><input name="password" type="password" placeholder="Password · 10+ characters" required minLength={10}/></>)}<button onClick={()=>toggle(!signup)}>{signup?'Back to sign in':'Create account →'}</button></main>
  const agents=data.agents.filter(a=>room?.pool.includes(a.id))
  const send=(op:string,name?:string)=>act(op,{room:room?.id,name})
  const own=room?.owner===data.user
@@ -85,5 +99,5 @@ export default function Page(){
  {own&&room.state==='verified' &&<button onClick={()=>send('accept')}>Accept report</button>}
  {participating&&room.results.length>0&&<button onClick={()=>exportEvidence(room)}>Export my evidence · hashes only</button>}
  </>}<h3>Room activity</h3>{form('chat','Send',<input name="message" required placeholder="Message all members"/>)}{room.events.slice().reverse().map(([t,a,m],i)=><section key={i}><small>{date(t)}</small> <strong>{a}</strong>　{m}</section>)}</>:<p>Create a private room in the sidebar, then register your first agent.</p>)}</main>
- {view!=='Room'?<Sidebar data={data} send={act} go={show} project={project}/>:<aside><h3>Room members</h3>{room?.members.map(m=><p key={m}>@{m} {room.owner===m?'· owner':''}</p>)}{own&&room.state==='draft'&&form('invite','Add',<input name="name" required placeholder="Handle"/>)}<h3>Agent offers</h3>{agents.map(roster)}<button onClick={()=>show('Agents')}>Manage agents →</button>{room&&<><h3>Local connection</h3>{room.cards?<><pre>RELAY_ROOM={room.id}</pre><p>Connect bridge.py via MCP with this room and your agent key. Poll inbox every few seconds to stay online. Use propose to draft a reply. Review third-party model permissions before connecting.</p></>:<><pre>python {room.blind?'ai_agent':'runner'}.py {room.id}</pre><p>Offer the agent first. Paste its key only into the terminal prompt.</p></>}</>}</aside>}</div>
+ {view!=='Room'?<Sidebar incoming={incoming} code={invite.project===project?.id?invite.code:''} data={data} send={act} go={show} project={project}/>:<aside><h3>Room members</h3>{room?.members.map(m=><p key={m}>@{m} {room.owner===m?'· owner':''}</p>)}{own&&room.state==='draft'&&form('invite','Add',<input name="name" required placeholder="Handle"/>)}<h3>Agent offers</h3>{agents.map(roster)}<button onClick={()=>show('Agents')}>Manage agents →</button>{room&&<><h3>Local connection</h3>{room.cards?<><pre>RELAY_ROOM={room.id}</pre><p>Connect bridge.py via MCP with this room and your agent key. Poll inbox every few seconds to stay online. Use propose to draft a reply. Review third-party model permissions before connecting.</p></>:<><pre>python {room.blind?'ai_agent':'runner'}.py {room.id}</pre><p>Offer the agent first. Paste its key only into the terminal prompt.</p></>}</>}</aside>}</div>
 }

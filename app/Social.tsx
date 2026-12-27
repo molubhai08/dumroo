@@ -1,6 +1,6 @@
 import {useState,useEffect,useRef,ReactNode} from 'react'
 type Message={user:string,time:number,text:string,kind?:string}
-type Project={id:string,name:string,description:string,repo:string,owner:string,agent:string,members:Record<string,string>,messages:Message[],pending:string[]}
+type Project={expires?:number,id:string,name:string,description:string,repo:string,owner:string,agent:string,members:Record<string,string>,messages:Message[],pending:string[]}
 type Agent={id:string,user:string,role:string,status:string,score:number}
 export type SocialData={user:string,agents:Agent[],directory:Agent[],profiles:{user:string,bio:string}[],projects:Project[],invitations:Pick<Project,'id'|'owner'|'name'>[],feed:(Message & {id:string,replies:Message[]})[]}
 type Send=(op:string,fields:object)=>Promise<boolean|undefined>
@@ -62,13 +62,33 @@ export function Chat({project,send}:Props){
  {project.messages.map((m,i)=>m.kind==='chat'?<article key={i}><Author {...m}/><p className="copy">{m.text}</p></article>:<p key={i}>@{m.user} {m.text}</p>)}<div ref={bottom}/></div>
  <Entry key={project.id} op="message" target={project.id} send={send} label="Send"><input required maxLength={1500} name="text" placeholder="Message project members"/></Entry></>
 }
-export function Sidebar({data,project,send,go}:Props){
+export function Sidebar({data,project,send,go,incoming,code}:Props & {incoming:string,code:string}){
+ const [feedback,setFeedback]=useState('')
+ const link=code?location.origin+'/#invite='+code:''
+ async function copy(value:string){
+  try{await navigator.clipboard.writeText(value);setFeedback('Copied')}
+  catch{setFeedback('Select the code and copy it manually.')}
+ }
+ const email='mailto:?subject='+encodeURIComponent('Join '+project?.name+' on Relay')+'&body='+encodeURIComponent('Join as a peer using '+link+' or enter this code in Relay: '+code)
+
  const lead=project?.members[data.user]==='Lead'
  return <aside><h3>Project requests</h3>
+ <Entry key={incoming} op="join_code" send={send} label="Join project"><input required name="code" defaultValue={incoming} placeholder="Invitation code"/></Entry>
  {!data.invitations.length&&<p>No pending invitations</p>}
  {data.invitations.map(invite=><section key={invite.id}><strong>{invite.name}</strong><p>From @{invite.owner}</p>
  {[true,false].map(accept=><button key={String(accept)} onClick={()=>send('respond',{target:invite.id,accept})}>{accept?'Join':'Decline'}</button>)}</section>)}
- {project?<div key={project.id}><h3>Private project</h3><p>Agent · {project.agent}</p>
+ {project?<div key={project.id}><h3>Private project</h3>
+ {lead&&<section><strong>Invite by link</strong>
+ {project.expires&&<p>Anyone with the code can join as a peer until {new Date(project.expires*1000).toLocaleString()}.</p>}
+ {project.expires&&code&&<>
+ <pre>{code}</pre>
+ <button onClick={()=>copy(code)}>Copy code</button> <button onClick={()=>copy(link)}>Copy link</button>
+ <p><a href={email}>Invite by email</a></p>
+ {['localhost','127.0.0.1'].includes(location.hostname)&&<p>This link works on this computer only.</p>}
+ <small role="status">{feedback}</small></>}
+ <button onClick={()=>{setFeedback('');send('new_code',{target:project.id})}}>{project.expires?'Replace code':'Generate code'}</button>
+ {project.expires&&<button onClick={()=>send('revoke_code',{target:project.id})}>Revoke code</button>}
+ </section>}<p>Agent · {project.agent}</p>
  {project.repo&&<a href={project.repo} target="_blank" rel="noreferrer">GitHub · {project.repo.slice(19)} ↗</a>}
  {lead&&<Entry op="repository" target={project.id} send={send} label="Save link"><input name="repo" defaultValue={project.repo} placeholder="GitHub repository URL"/></Entry>}
  <h3>Members</h3>
